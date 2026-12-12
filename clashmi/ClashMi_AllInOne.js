@@ -417,8 +417,10 @@ function main(config) {
     {
       name: "🚀 Antigravity",
       type: "select",
-      proxies: [
+      proxies: uniq([
+        ...["🎞️ 1.0x 🇭🇰 香港 HK - o3", "🎞️ 1.0x 🇭🇰 香港 HK - 0"].filter((n) => availableProxyNames.has(n)),
         "🇭🇰 香港节点",
+        ...REGION_NODES["🇭🇰 香港节点"].filter((n) => availableProxyNames.has(n)),
         "🇹🇼 台湾家宽",
         "🇹🇼 台湾节点",
         "🇯🇵 日本家宽",
@@ -428,7 +430,7 @@ function main(config) {
         "🔰 节点选择",
         "DIRECT",
         "REJECT",
-      ],
+      ]),
     },
     {
       name: "✨ Gemini",
