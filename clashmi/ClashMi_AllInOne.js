@@ -147,10 +147,6 @@ const PREPEND_RULES = [
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,x.com)),REJECT",
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twitter.com)),REJECT",
 
-  // Force Google WebRTC TURN (Antigravity remote) to use reliable TCP/TLS instead of lossy UDP 3478.
-  "AND,((NETWORK,udp),(DST-PORT,3478),(DOMAIN-SUFFIX,turns.goog)),REJECT",
-  "AND,((NETWORK,udp),(DST-PORT,3478),(IP-CIDR,74.125.247.0/24,no-resolve)),REJECT",
-
   // Antigravity (defaults to non-residential 🇭🇰 香港节点).
   "DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity.google.com,🚀 Antigravity",
