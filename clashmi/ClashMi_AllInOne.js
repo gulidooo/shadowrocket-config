@@ -3,10 +3,12 @@
 // subscription's proxies and original rules. No proxy credentials are stored here.
 //
 // Highlights:
-// - 🇭🇰 香港节点 excludes 🏠 [家宽] (kept separate in 🇭🇰 香港家宽) so AI-unlocked 🎞️ HK nodes never drift onto HK residential IPs.
+// - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
+// - 🇭🇰 香港节点 strictly excludes 🏠 [家宽] (kept separate in 🇭🇰 香港家宽) so AI-unlocked 🎞️ HK nodes never drift onto HK residential IPs.
+// - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x rate, ~3 MB/s DL & ~2 MB/s UL, JP natively supported by Google).
 //   Reason: Xeno's 🎞️ HK/TW nodes use rotating multi-IP SNAT pools (different public IP per TCP/UDP flow), which breaks Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
-// - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead fallback/Starlink nodes.
+// - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
 
@@ -45,81 +47,18 @@ const AI_ORIGINAL_GROUPS = new Set([
   "🤖 Claude.Ai",
 ]);
 
-const REGION_NODES = {
-  "🇭🇰 香港节点": [
-    "🎞️ 1.0x 🇭🇰 香港 HK - o3",
-    "🎞️ 1.0x 🇭🇰 香港 HK - 0",
-    "🎞️ 1.0x 🇭🇰 香港 HK - o2",
-    "🎞️ 1.0x 🇭🇰 香港 HK - S1",
-    "🎞️ 1.0x 🇭🇰 香港 HK - o4",
-    "🎞️ 1.0x 🇭🇰 香港 HK - OC",
-  ],
-  "🇹🇼 台湾节点": [
-    "🎞️ 1.0x 🇹🇼 台湾 TW - S1",
-    "🎞️ 1.0x 🇹🇼 台湾 TW - 0",
-    "🎞️ 1.0x 🇹🇼 台湾 TW - o2",
-    "🎞️ 1.0x 🇹🇼 台湾 TW - o3",
-    "🎞️ 1.0x 🇹🇼 台湾 TW - o4",
-    "🎞️ 1.0x 🇹🇼 台湾 TW - OC",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - 0",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o2",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o3",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o4",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - OC",
-  ],
-  "🇯🇵 日本节点": [
-    "🎞️ 1.0x 🇯🇵 日本 JP - 0",
-    "🎞️ 1.0x 🇯🇵 日本 JP - o2",
-    "🎞️ 1.0x 🇯🇵 日本 JP - o3",
-    "🎞️ 1.0x 🇯🇵 日本 JP - o4",
-    "🎞️ 1.0x 🇯🇵 日本 JP - OC",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - 0",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o2",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o3",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o4",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - OC",
-  ],
-  "🇺🇸 美国节点": [
-    "🎞️ 1.0x 🇺🇸 美国 US - 0",
-    "🎞️ 1.0x 🇺🇸 美国 US - o2",
-    "🎞️ 1.0x 🇺🇸 美国 US - o3",
-    "🎞️ 1.0x 🇺🇸 美国 US - o4",
-    "🎞️ 1.0x 🇺🇸 美国 US - OC",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - 0",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o2",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o3",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o4",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - OC",
-  ],
-  "🇭🇰 香港家宽": [
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - S1",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - 0",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o2",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o3",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o4",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - OC",
-  ],
-  "🇹🇼 台湾家宽": [
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - 0",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o2",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o3",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o4",
-    "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - OC",
-  ],
-  "🇯🇵 日本家宽": [
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - 0",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o2",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o3",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o4",
-    "🏠 [家宽] 2.0x 🇯🇵 日本 JP - OC",
-  ],
-  "🇺🇸 美国家宽": [
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - 0",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o2",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o3",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o4",
-    "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - OC",
-  ],
+const EXCLUDE_RE = /(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连)/;
+const HOME_RE = /(家宽|🏠)/;
+
+const REGION_FILTERS = {
+  "🇭🇰 香港节点": { include: /(🇭🇰|香港|\bHK\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
+  "🇹🇼 台湾节点": { include: /(🇹🇼|台湾|\bTW\b)/, exclude: EXCLUDE_RE },
+  "🇯🇵 日本节点": { include: /(🇯🇵|日本|\bJP\b)/, exclude: EXCLUDE_RE },
+  "🇺🇸 美国节点": { include: /(🇺🇸|美国|\bUS\b)/, exclude: EXCLUDE_RE },
+  "🇭🇰 香港家宽": { include: /(家宽|🏠).*(🇭🇰|香港|\bHK\b)|(🇭🇰|香港|\bHK\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
+  "🇹🇼 台湾家宽": { include: /(家宽|🏠).*(🇹🇼|台湾|\bTW\b)|(🇹🇼|台湾|\bTW\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
+  "🇯🇵 日本家宽": { include: /(家宽|🏠).*(🇯🇵|日本|\bJP\b)|(🇯🇵|日本|\bJP\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
+  "🇺🇸 美国家宽": { include: /(家宽|🏠).*(🇺🇸|美国|\bUS\b)|(🇺🇸|美国|\bUS\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
 };
 
 const CUSTOM_POLICY_NAMES = new Set([
@@ -135,7 +74,7 @@ const CUSTOM_POLICY_NAMES = new Set([
 ]);
 
 const SPECIAL_REBUILT_NAMES = new Set([
-  ...Object.keys(REGION_NODES),
+  ...Object.keys(REGION_FILTERS),
   ...CUSTOM_POLICY_NAMES,
   "♻️ 自动选择",
   "🎯 直接连接",
@@ -331,12 +270,31 @@ function uniq(items) {
   return out;
 }
 
-function makeRegionGroup(name, nodeNames, availableProxyNames) {
-  const available = nodeNames.filter((node) => availableProxyNames.has(node));
+function nodePriority(name) {
+  if (/-\s*o3\b/i.test(name)) return 0;
+  if (/-\s*0\b/i.test(name)) return 1;
+  if (/-\s*o2\b/i.test(name)) return 2;
+  if (/-\s*S1\b/i.test(name)) return 3;
+  return 4;
+}
+
+function matchRegionNodes(allNames, rule) {
+  return allNames
+    .filter((n) => rule.include.test(n) && !rule.exclude.test(n))
+    .sort((a, b) => {
+      const aHome = HOME_RE.test(a) ? 1 : 0;
+      const bHome = HOME_RE.test(b) ? 1 : 0;
+      if (aHome !== bHome) return aHome - bHome;
+      return nodePriority(a) - nodePriority(b);
+    });
+}
+
+function makeRegionGroup(name, allNames) {
+  const matched = matchRegionNodes(allNames, REGION_FILTERS[name]);
   return {
     name,
     type: "url-test",
-    proxies: available.length > 0 ? available : ["REJECT"],
+    proxies: matched.length > 0 ? matched : ["REJECT"],
     url: "https://www.gstatic.com/generate_204",
     interval: 1800,
     tolerance: 150,
@@ -352,6 +310,8 @@ function patchOriginalSelectGroup(group) {
 
   if (group.name === "💬 广告") {
     group.proxies = uniq(["🛑 阻挡连接", "🎯 直接连接", "🔰 节点选择", ...REGION_GROUP_NAMES, ...existing]);
+  } else if (group.name === "📺 巴哈姆特") {
+    group.proxies = uniq(["🇹🇼 台湾家宽", "🇹🇼 台湾节点", ...REGION_GROUP_NAMES, ...existing]);
   } else if (DIRECT_FIRST_ORIGINAL_GROUPS.has(group.name)) {
     group.proxies = uniq(["🎯 直接连接", ...REGION_GROUP_NAMES, ...existing]);
   } else if (AI_ORIGINAL_GROUPS.has(group.name)) {
@@ -399,20 +359,17 @@ function main(config) {
   patchDnsAndPerformance(config);
 
   const proxies = Array.isArray(config.proxies) ? config.proxies : [];
-  const availableProxyNames = new Set(
-    proxies.map((proxy) => proxy && proxy.name).filter(Boolean)
-  );
+  const allProxyNames = uniq(proxies.map((proxy) => proxy && proxy.name).filter(Boolean));
+  const availableProxyNames = new Set(allProxyNames);
 
-  const regionGroups = [
-    makeRegionGroup("🇭🇰 香港节点", REGION_NODES["🇭🇰 香港节点"], availableProxyNames),
-    makeRegionGroup("🇹🇼 台湾节点", REGION_NODES["🇹🇼 台湾节点"], availableProxyNames),
-    makeRegionGroup("🇯🇵 日本节点", REGION_NODES["🇯🇵 日本节点"], availableProxyNames),
-    makeRegionGroup("🇺🇸 美国节点", REGION_NODES["🇺🇸 美国节点"], availableProxyNames),
-    makeRegionGroup("🇭🇰 香港家宽", REGION_NODES["🇭🇰 香港家宽"], availableProxyNames),
-    makeRegionGroup("🇹🇼 台湾家宽", REGION_NODES["🇹🇼 台湾家宽"], availableProxyNames),
-    makeRegionGroup("🇯🇵 日本家宽", REGION_NODES["🇯🇵 日本家宽"], availableProxyNames),
-    makeRegionGroup("🇺🇸 美国家宽", REGION_NODES["🇺🇸 美国家宽"], availableProxyNames),
-  ];
+  const regionGroups = Object.keys(REGION_FILTERS).map((name) =>
+    makeRegionGroup(name, allProxyNames)
+  );
+  const hkDirectNodes = matchRegionNodes(allProxyNames, REGION_FILTERS["🇭🇰 香港节点"]);
+  const jpDirectNodes = matchRegionNodes(allProxyNames, {
+    include: /(🇯🇵|日本|\bJP\b)/,
+    exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`),
+  });
 
   const customPolicies = [
     // Antigravity defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x, fast DL/UL, JP natively supported):
@@ -421,10 +378,10 @@ function main(config) {
       name: "🚀 Antigravity",
       type: "select",
       proxies: uniq([
-        ...["🎞️ 1.0x 🇯🇵 日本 JP - o3", "🎞️ 1.0x 🇯🇵 日本 JP - 0", "🎞️ 1.0x 🇭🇰 香港 HK - o3", "🎞️ 1.0x 🇭🇰 香港 HK - 0"].filter((n) => availableProxyNames.has(n)),
-        "🇭🇰 香港节点",
-        ...REGION_NODES["🇭🇰 香港节点"].filter((n) => availableProxyNames.has(n)),
+        ...jpDirectNodes,
+        ...hkDirectNodes,
         "🇯🇵 日本节点",
+        "🇭🇰 香港节点",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
         "🇹🇼 台湾节点",
@@ -475,12 +432,12 @@ function main(config) {
     {
       name: "🏦 汇丰香港",
       type: "select",
-      proxies: ["🇭🇰 香港节点", "🇭🇰 香港家宽", "DIRECT", "🔰 节点选择", "REJECT"],
+      proxies: ["🇭🇰 香港家宽", "🇭🇰 香港节点", "DIRECT", "🔰 节点选择", "REJECT"],
     },
     {
       name: "🏦 香港银行",
       type: "select",
-      proxies: ["DIRECT", "🇭🇰 香港节点", "🇭🇰 香港家宽", "🔰 节点选择", "REJECT"],
+      proxies: ["🇭🇰 香港家宽", "DIRECT", "🇭🇰 香港节点", "🔰 节点选择", "REJECT"],
     },
     {
       name: "🤖 Grok",
@@ -501,7 +458,7 @@ function main(config) {
     name: "♻️ 自动选择",
     type: "url-test",
     "include-all": true,
-    filter: "^((?!(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链)).)*$",
+    "exclude-filter": "(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连)",
     url: "https://www.gstatic.com/generate_204",
     interval: 1800,
     tolerance: 150,
