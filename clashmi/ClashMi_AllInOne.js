@@ -332,8 +332,10 @@ function patchOriginalSelectGroup(group) {
   return group;
 }
 
-function patchDnsAndPerformance(config) {
-  config.ipv6 = false;
+function patchDnsAndPerformance(config, isVerge) {
+  if (!isVerge) {
+    config.ipv6 = false;
+  }
   config["unified-delay"] = true;
   config["tcp-concurrent"] = true;
 
@@ -353,10 +355,10 @@ function patchDnsAndPerformance(config) {
   }
 }
 
-function main(config) {
+function main(config, profileName) {
   config = config || {};
 
-  patchDnsAndPerformance(config);
+  patchDnsAndPerformance(config, typeof profileName === "string");
 
   const proxies = Array.isArray(config.proxies) ? config.proxies : [];
   const allProxyNames = uniq(proxies.map((proxy) => proxy && proxy.name).filter(Boolean));
