@@ -147,9 +147,14 @@ const PREPEND_RULES = [
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,x.com)),REJECT",
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twitter.com)),REJECT",
 
+  // Force Google WebRTC TURN (Antigravity remote) to use reliable TCP/TLS instead of lossy UDP 3478.
+  "AND,((NETWORK,udp),(DST-PORT,3478),(DOMAIN-SUFFIX,turns.goog)),REJECT",
+  "AND,((NETWORK,udp),(DST-PORT,3478),(IP-CIDR,74.125.247.0/24,no-resolve)),REJECT",
+
   // Antigravity (defaults to non-residential 🇭🇰 香港节点).
   "DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity.google.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,antigravity.static.usercontent.goog,🚀 Antigravity",
   "DOMAIN,antigravity-unleash.goog,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity-pa.googleapis.com,🚀 Antigravity",
   "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,🚀 Antigravity",
@@ -161,6 +166,10 @@ const PREPEND_RULES = [
   "DOMAIN,aicode.googleapis.com,🚀 Antigravity",
   "DOMAIN,aicode.clients6.google.com,🚀 Antigravity",
   "DOMAIN,aiplatform.googleapis.com,🚀 Antigravity",
+  "DOMAIN,flexagon-pa.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,turns.goog,🚀 Antigravity",
+  "DOMAIN-SUFFIX,stun.l.google.com,🚀 Antigravity",
+  "IP-CIDR,74.125.247.0/24,🚀 Antigravity,no-resolve",
 
   // Grok & Cursor.
   "DOMAIN-SUFFIX,x.ai,🤖 Grok",
