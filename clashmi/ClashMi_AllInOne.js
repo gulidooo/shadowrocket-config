@@ -47,10 +47,10 @@ const AI_ORIGINAL_GROUPS = new Set([
 
 const REGION_NODES = {
   "🇭🇰 香港节点": [
-    "🎞️ 1.0x 🇭🇰 香港 HK - S1",
+    "🎞️ 1.0x 🇭🇰 香港 HK - o3",
     "🎞️ 1.0x 🇭🇰 香港 HK - 0",
     "🎞️ 1.0x 🇭🇰 香港 HK - o2",
-    "🎞️ 1.0x 🇭🇰 香港 HK - o3",
+    "🎞️ 1.0x 🇭🇰 香港 HK - S1",
     "🎞️ 1.0x 🇭🇰 香港 HK - o4",
     "🎞️ 1.0x 🇭🇰 香港 HK - OC",
   ],
@@ -391,33 +391,6 @@ function patchDnsAndPerformance(config) {
       "114.114.114.114",
     ];
   }
-
-  // Avoid Sniffer TLS destination override breaking long-lived multiplexed WebChannel/WebRTC streams.
-  config.sniffer = {
-    enable: true,
-    "override-destination": false,
-    "parse-pure-ip": true,
-    sniff: {
-      HTTP: { ports: [80, "8080-8880"], "override-destination": true },
-      TLS: { ports: [443, 8443], "override-destination": false },
-      QUIC: { ports: [443], "override-destination": false },
-    },
-    "skip-domain": [
-      "Mijia Cloud",
-      "dlg.io.mi.com",
-      "+.oray.com",
-      "+.sunlogin.net",
-      "+.push.apple.com",
-      "+.antigravity.google",
-      "+.antigravity.google.com",
-      "+.turns.goog",
-      "jetski-webchannel.googleapis.com",
-      "daily-cloudcode-pa.googleapis.com",
-      "aicode.googleapis.com",
-      "aicode.clients6.google.com",
-      "flexagon-pa.googleapis.com",
-    ],
-  };
 }
 
 function main(config) {
