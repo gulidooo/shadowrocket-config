@@ -149,6 +149,7 @@ const PREPEND_RULES = [
 
   // Antigravity (defaults to non-residential 🇭🇰 香港节点).
   "DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity",
+  "DOMAIN-SUFFIX,antigravity.google.com,🚀 Antigravity",
   "DOMAIN,antigravity-unleash.goog,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity-pa.googleapis.com,🚀 Antigravity",
   "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,🚀 Antigravity",
@@ -158,6 +159,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,🚀 Antigravity",
   "DOMAIN-SUFFIX,cloudaicompanion.googleapis.com,🚀 Antigravity",
   "DOMAIN,aicode.googleapis.com,🚀 Antigravity",
+  "DOMAIN,aicode.clients6.google.com,🚀 Antigravity",
   "DOMAIN,aiplatform.googleapis.com,🚀 Antigravity",
 
   // Grok & Cursor.
