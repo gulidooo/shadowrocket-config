@@ -4,7 +4,8 @@
 //
 // Highlights:
 // - 🇭🇰 香港节点 excludes 🏠 [家宽] (kept separate in 🇭🇰 香港家宽) so AI-unlocked 🎞️ HK nodes never drift onto HK residential IPs.
-// - Dedicated 🚀 Antigravity group defaults to 🇭🇰 香港节点 (non-residential).
+// - Dedicated 🚀 Antigravity group defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x rate, ~3 MB/s DL & ~2 MB/s UL, JP natively supported by Google).
+//   Reason: Xeno's 🎞️ HK/TW nodes use rotating multi-IP SNAT pools (different public IP per TCP/UDP flow), which breaks Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead fallback/Starlink nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
@@ -414,17 +415,19 @@ function main(config) {
   ];
 
   const customPolicies = [
+    // Antigravity defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x, fast DL/UL, JP natively supported):
+    // Xeno's 🎞️ HK/TW nodes rotate exit IPs per socket (multi-IP SNAT), breaking WebRTC STUN/TURN (rt.turns.goog) on mobile remote history sync.
     {
       name: "🚀 Antigravity",
       type: "select",
       proxies: uniq([
-        ...["🎞️ 1.0x 🇭🇰 香港 HK - o3", "🎞️ 1.0x 🇭🇰 香港 HK - 0"].filter((n) => availableProxyNames.has(n)),
+        ...["🎞️ 1.0x 🇯🇵 日本 JP - o3", "🎞️ 1.0x 🇯🇵 日本 JP - 0", "🎞️ 1.0x 🇭🇰 香港 HK - o3", "🎞️ 1.0x 🇭🇰 香港 HK - 0"].filter((n) => availableProxyNames.has(n)),
         "🇭🇰 香港节点",
         ...REGION_NODES["🇭🇰 香港节点"].filter((n) => availableProxyNames.has(n)),
+        "🇯🇵 日本节点",
+        "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
         "🇹🇼 台湾节点",
-        "🇯🇵 日本家宽",
-        "🇯🇵 日本节点",
         "🇺🇸 美国家宽",
         "🇺🇸 美国节点",
         "🔰 节点选择",
