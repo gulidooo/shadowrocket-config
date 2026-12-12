@@ -1,20 +1,48 @@
-// Clash Mi All-in-One override
-// Mirrors the working OpenClash All-in-One policy model while preserving the
+// Clash Mi All-in-One override (Grok + Antigravity + Twitter/DNS optimizations)
+// Mirrors the OpenClash All-in-One policy model while preserving the
 // subscription's proxies and original rules. No proxy credentials are stored here.
 //
-// Assumption: the imported subscription contains the same Xeno proxy names used
-// by the OpenClash profile. Missing exact node names are filtered automatically.
+// Highlights:
+// - 🇭🇰 香港节点 excludes 🏠 [家宽] (kept separate in 🇭🇰 香港家宽) so AI-unlocked 🎞️ HK nodes never drift onto HK residential IPs.
+// - Dedicated 🚀 Antigravity group defaults to 🇭🇰 香港节点 (non-residential).
+// - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead fallback/Starlink nodes.
+// - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
+// - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
 
 const REGION_GROUP_NAMES = [
+  "🇭🇰 香港节点",
+  "🇹🇼 台湾家宽",
   "🇯🇵 日本家宽",
   "🇺🇸 美国家宽",
-  "🇹🇼 台湾家宽",
   "🇭🇰 香港家宽",
   "🇯🇵 日本节点",
   "🇺🇸 美国节点",
   "🇹🇼 台湾节点",
+];
+
+const REGION_GROUP_NAMES_NO_HK_HOME = [
+  "🇹🇼 台湾家宽",
+  "🇹🇼 台湾节点",
+  "🇯🇵 日本家宽",
+  "🇺🇸 美国家宽",
+  "🇯🇵 日本节点",
+  "🇺🇸 美国节点",
   "🇭🇰 香港节点",
 ];
+
+const DIRECT_FIRST_ORIGINAL_GROUPS = new Set([
+  "🇨🇳 国内媒体",
+  "🎮 Steam",
+  "🎮📥 Steam下载",
+  "📺 BiliBili",
+  "Ⓜ️ 微软服务",
+  "🍎 苹果服务",
+]);
+
+const AI_ORIGINAL_GROUPS = new Set([
+  "🤖 ChatGPT",
+  "🤖 Claude.Ai",
+]);
 
 const REGION_NODES = {
   "🇭🇰 香港节点": [
@@ -24,14 +52,6 @@ const REGION_NODES = {
     "🎞️ 1.0x 🇭🇰 香港 HK - o3",
     "🎞️ 1.0x 🇭🇰 香港 HK - o4",
     "🎞️ 1.0x 🇭🇰 香港 HK - OC",
-    "[其他不能用再用这个] HK 🎞️ 🇭🇰 香港",
-    "[其他不能用再用这个] HK 🏠 🇭🇰 香港",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - S1",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - 0",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o2",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o3",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - o4",
-    "🏠 [家宽] 1.0x 🇭🇰 香港 HK - OC",
   ],
   "🇹🇼 台湾节点": [
     "🎞️ 1.0x 🇹🇼 台湾 TW - S1",
@@ -40,8 +60,6 @@ const REGION_NODES = {
     "🎞️ 1.0x 🇹🇼 台湾 TW - o3",
     "🎞️ 1.0x 🇹🇼 台湾 TW - o4",
     "🎞️ 1.0x 🇹🇼 台湾 TW - OC",
-    "[其他不能用再用这个] TW 🎞️ 🇹🇼 台湾",
-    "[其他不能用再用这个] TW 🏠  🇹🇼 台湾 TW",
     "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - 0",
     "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o2",
     "🏠 [家宽] 1.0x 🇹🇼 台湾 TW - o3",
@@ -54,14 +72,6 @@ const REGION_NODES = {
     "🎞️ 1.0x 🇯🇵 日本 JP - o3",
     "🎞️ 1.0x 🇯🇵 日本 JP - o4",
     "🎞️ 1.0x 🇯🇵 日本 JP - OC",
-    "[其他不能用再用这个] JP 🎞️ 1.0x 🇯🇵 日本",
-    "[其他不能用再用这个] JP 🏠 2.0x 🇯🇵 日本",
-    "🛰 [星链] 2.0x 🇯🇵 日本 JP - 0",
-    "🛰 [星链] 2.0x 🇯🇵 日本 JP - o2",
-    "🛰 [星链] 2.0x 🇯🇵 日本 JP - o3",
-    "🛰 [星链] 2.0x 🇯🇵 日本 JP - o4",
-    "🛰 [星链] 2.0x 🇯🇵 日本 JP - OC",
-    "[其他不能用再用这个] JP 🛰 2.0x 🇯🇵 日本",
     "🏠 [家宽] 2.0x 🇯🇵 日本 JP - 0",
     "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o2",
     "🏠 [家宽] 2.0x 🇯🇵 日本 JP - o3",
@@ -74,8 +84,6 @@ const REGION_NODES = {
     "🎞️ 1.0x 🇺🇸 美国 US - o3",
     "🎞️ 1.0x 🇺🇸 美国 US - o4",
     "🎞️ 1.0x 🇺🇸 美国 US - OC",
-    "[其他不能用再用这个] US 🎞️ 1.0x 🇺🇸 美国",
-    "[其他不能用再用这个] US 🏠 1.0x 🇺🇸 美国",
     "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - 0",
     "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o2",
     "[不保Tiktok] 🏠 [家宽] 1.0x 🇺🇸 美国 US - o3",
@@ -114,6 +122,7 @@ const REGION_NODES = {
 };
 
 const CUSTOM_POLICY_NAMES = new Set([
+  "🚀 Antigravity",
   "✨ Gemini",
   "📺 YouTube",
   "🪙 OKX",
@@ -125,7 +134,7 @@ const CUSTOM_POLICY_NAMES = new Set([
 ]);
 
 const SPECIAL_REBUILT_NAMES = new Set([
-  ...REGION_GROUP_NAMES,
+  ...Object.keys(REGION_NODES),
   ...CUSTOM_POLICY_NAMES,
   "♻️ 自动选择",
   "🎯 直接连接",
@@ -133,28 +142,49 @@ const SPECIAL_REBUILT_NAMES = new Set([
 ]);
 
 const PREPEND_RULES = [
+  // Scoped QUIC (UDP 443) reject for X/Twitter media so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
+  "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twimg.com)),REJECT",
+  "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,x.com)),REJECT",
+  "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twitter.com)),REJECT",
+
+  // Antigravity (defaults to non-residential 🇭🇰 香港节点).
+  "DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity",
+  "DOMAIN,antigravity-unleash.goog,🚀 Antigravity",
+  "DOMAIN-SUFFIX,antigravity-pa.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,autopush-cloudcode-pa.sandbox.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,🚀 Antigravity",
+  "DOMAIN-SUFFIX,cloudaicompanion.googleapis.com,🚀 Antigravity",
+  "DOMAIN,aicode.googleapis.com,🚀 Antigravity",
+  "DOMAIN,aiplatform.googleapis.com,🚀 Antigravity",
+
+  // Grok & Cursor.
   "DOMAIN-SUFFIX,x.ai,🤖 Grok",
   "DOMAIN-SUFFIX,grok.com,🤖 Grok",
   "DOMAIN-SUFFIX,cursor.sh,🤖 Grok",
   "DOMAIN-SUFFIX,cursor.com,🤖 Grok",
   "DOMAIN-SUFFIX,cursor.so,🤖 Grok",
   "DOMAIN-SUFFIX,cursorapi.com,🤖 Grok",
-  "DOMAIN-SUFFIX,appsflyersdk.com,🤖 Grok",
-  "DOMAIN-SUFFIX,appsflyer.com,🤖 Grok",
+  "DOMAIN-SUFFIX,cursorvm.com,🤖 Grok",
   "DOMAIN-SUFFIX,braze.com,🤖 Grok",
   "DOMAIN-SUFFIX,braze.eu,🤖 Grok",
   "DOMAIN-KEYWORD,grok,🤖 Grok",
 
+  // ChatGPT.
   "DOMAIN-SUFFIX,chatgpt.com,🤖 ChatGPT",
   "DOMAIN-SUFFIX,openai.com,🤖 ChatGPT",
   "DOMAIN-SUFFIX,oaistatic.com,🤖 ChatGPT",
   "DOMAIN-SUFFIX,oaiusercontent.com,🤖 ChatGPT",
   "DOMAIN-SUFFIX,chat.sentry.io,🤖 ChatGPT",
 
+  // Claude.
   "DOMAIN-SUFFIX,claude.ai,🤖 Claude.Ai",
   "DOMAIN-SUFFIX,anthropic.com,🤖 Claude.Ai",
   "DOMAIN,servd-anthropic-website.b-cdn.net,🤖 Claude.Ai",
 
+  // Gemini & AI Studio.
   "DOMAIN-SUFFIX,gemini.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,bard.google.com,✨ Gemini",
   "DOMAIN,optimizationguide-pa.googleapis.com,✨ Gemini",
@@ -162,7 +192,19 @@ const PREPEND_RULES = [
   "DOMAIN,webchannel-robinfrontend-pa.googleapis.com,✨ Gemini",
   "DOMAIN,generativelanguage.googleapis.com,✨ Gemini",
   "DOMAIN-SUFFIX,ai.google.dev,✨ Gemini",
+  "DOMAIN-SUFFIX,aistudio.google.com,✨ Gemini",
+  "DOMAIN-SUFFIX,makersuite.google.com,✨ Gemini",
+  "DOMAIN,alkalimakersuite-pa.clients6.google.com,✨ Gemini",
+  "DOMAIN,proactivebackend-pa.googleapis.com,✨ Gemini",
+  "DOMAIN,geller-pa.googleapis.com,✨ Gemini",
+  "DOMAIN,aisandbox-pa.googleapis.com,✨ Gemini",
+  "DOMAIN,waa-pa.clients6.google.com,✨ Gemini",
+  "DOMAIN,signaler-pa.googleapis.com,✨ Gemini",
+  "DOMAIN-SUFFIX,labs.google,✨ Gemini",
+  "DOMAIN-SUFFIX,notebooklm.google.com,✨ Gemini",
+  "DOMAIN-SUFFIX,deepmind.google,✨ Gemini",
 
+  // YouTube.
   "DOMAIN-SUFFIX,youtube.com,📺 YouTube",
   "DOMAIN-SUFFIX,youtu.be,📺 YouTube",
   "DOMAIN-SUFFIX,ytimg.com,📺 YouTube",
@@ -172,11 +214,13 @@ const PREPEND_RULES = [
   "DOMAIN,translate.googleapis.com,📺 YouTube",
   "DOMAIN,translate-pa.googleapis.com,📺 YouTube",
 
+  // Crypto / Prediction.
   "DOMAIN-SUFFIX,okx.com,🪙 OKX",
   "DOMAIN-SUFFIX,okex.com,🪙 OKX",
   "DOMAIN-SUFFIX,oklink.com,🪙 OKX",
   "DOMAIN-SUFFIX,polymarket.us,🎯 Polymarket US",
 
+  // X / Twitter.
   "DOMAIN-SUFFIX,x.com,🐦 推特",
   "DOMAIN-SUFFIX,periscope.tv,🐦 推特",
   "DOMAIN-SUFFIX,pscp.tv,🐦 推特",
@@ -195,6 +239,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,twttr.com,🐦 推特",
   "DOMAIN-SUFFIX,vine.co,🐦 推特",
 
+  // HK Banks & Brokers.
   "DOMAIN-SUFFIX,hsbc.com.hk,🏦 汇丰香港",
   "DOMAIN,mobile.eum-appdynamics.com,🏦 汇丰香港",
 
@@ -250,7 +295,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,fosunwealth.com,📈 香港券商",
   "DOMAIN-SUFFIX,chiefgroup.com.hk,📈 香港券商",
 
-  // Domestic CDN / common China direct optimization.
+  // Domestic CDN / common China direct fast-path.
   "DOMAIN-SUFFIX,jd.com,DIRECT",
   "DOMAIN-SUFFIX,jdimg.com,DIRECT",
   "DOMAIN-SUFFIX,360buyimg.com,DIRECT",
@@ -265,7 +310,6 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,gtimg.com,DIRECT",
   "DOMAIN-SUFFIX,bdstatic.com,DIRECT",
   "DOMAIN-SUFFIX,baidu.com,DIRECT",
-  "GEOIP,CN,DIRECT,no-resolve",
 ];
 
 function uniq(items) {
@@ -280,15 +324,15 @@ function uniq(items) {
 }
 
 function makeRegionGroup(name, nodeNames, availableProxyNames) {
-  const available = nodeNames.filter((name) => availableProxyNames.has(name));
+  const available = nodeNames.filter((node) => availableProxyNames.has(node));
   return {
     name,
     type: "url-test",
     proxies: available.length > 0 ? available : ["REJECT"],
     url: "https://www.gstatic.com/generate_204",
-    interval: 60,
-    tolerance: 100,
-    lazy: false,
+    interval: 1800,
+    tolerance: 150,
+    lazy: true,
   };
 }
 
@@ -296,10 +340,22 @@ function patchOriginalSelectGroup(group) {
   if (!group || group.type !== "select") return group;
   if (group.name === "🎯 直接连接" || group.name === "🛑 阻挡连接") return group;
 
-  group.proxies = uniq([
-    ...REGION_GROUP_NAMES,
-    ...(Array.isArray(group.proxies) ? group.proxies : []),
-  ]);
+  const existing = Array.isArray(group.proxies) ? group.proxies : [];
+
+  if (group.name === "💬 广告") {
+    group.proxies = uniq(["🛑 阻挡连接", "🎯 直接连接", "🔰 节点选择", ...REGION_GROUP_NAMES, ...existing]);
+  } else if (DIRECT_FIRST_ORIGINAL_GROUPS.has(group.name)) {
+    group.proxies = uniq(["🎯 直接连接", ...REGION_GROUP_NAMES, ...existing]);
+  } else if (AI_ORIGINAL_GROUPS.has(group.name)) {
+    group.proxies = uniq([
+      ...REGION_GROUP_NAMES_NO_HK_HOME,
+      ...existing.filter((p) => p !== "🇭🇰 香港家宽"),
+    ]);
+  } else if (group.name === "🐟 漏网之鱼") {
+    group.proxies = uniq(["🔰 节点选择", ...REGION_GROUP_NAMES, ...existing]);
+  } else {
+    group.proxies = uniq([...REGION_GROUP_NAMES, ...existing]);
+  }
 
   if (group.name === "🔰 节点选择") {
     group["include-all"] = true;
@@ -308,8 +364,31 @@ function patchOriginalSelectGroup(group) {
   return group;
 }
 
+function patchDnsAndPerformance(config) {
+  config.ipv6 = false;
+  config["unified-delay"] = true;
+  config["tcp-concurrent"] = true;
+
+  if (config.dns && typeof config.dns === "object") {
+    config.dns.ipv6 = false;
+    config.dns.nameserver = [
+      "223.5.5.5",
+      "119.29.29.29",
+      "https://dns.alidns.com/dns-query",
+      "https://doh.pub/dns-query",
+    ];
+    config.dns["proxy-server-nameserver"] = [
+      "223.5.5.5",
+      "119.29.29.29",
+      "114.114.114.114",
+    ];
+  }
+}
+
 function main(config) {
   config = config || {};
+
+  patchDnsAndPerformance(config);
 
   const proxies = Array.isArray(config.proxies) ? config.proxies : [];
   const availableProxyNames = new Set(
@@ -329,9 +408,25 @@ function main(config) {
 
   const customPolicies = [
     {
+      name: "🚀 Antigravity",
+      type: "select",
+      proxies: [
+        "🇭🇰 香港节点",
+        "🇹🇼 台湾家宽",
+        "🇹🇼 台湾节点",
+        "🇯🇵 日本家宽",
+        "🇯🇵 日本节点",
+        "🇺🇸 美国家宽",
+        "🇺🇸 美国节点",
+        "🔰 节点选择",
+        "DIRECT",
+        "REJECT",
+      ],
+    },
+    {
       name: "✨ Gemini",
       type: "select",
-      proxies: [...REGION_GROUP_NAMES, "🔰 节点选择", "DIRECT", "REJECT"],
+      proxies: [...REGION_GROUP_NAMES_NO_HK_HOME, "🔰 节点选择", "DIRECT", "REJECT"],
     },
     {
       name: "📺 YouTube",
@@ -342,14 +437,14 @@ function main(config) {
       name: "🪙 OKX",
       type: "select",
       proxies: [
-        "🇭🇰 香港家宽",
-        "🇯🇵 日本家宽",
+        "🇺🇸 美国节点",
         "🇺🇸 美国家宽",
         "🇹🇼 台湾家宽",
-        "🇭🇰 香港节点",
-        "🇯🇵 日本节点",
-        "🇺🇸 美国节点",
+        "🇯🇵 日本家宽",
         "🇹🇼 台湾节点",
+        "🇯🇵 日本节点",
+        "🇭🇰 香港家宽",
+        "🇭🇰 香港节点",
         "🔰 节点选择",
         "DIRECT",
         "REJECT",
@@ -378,19 +473,7 @@ function main(config) {
     {
       name: "🤖 Grok",
       type: "select",
-      proxies: [
-        "🇯🇵 日本家宽",
-        "🇺🇸 美国家宽",
-        "🇹🇼 台湾家宽",
-        "🇯🇵 日本节点",
-        "🇺🇸 美国节点",
-        "🇹🇼 台湾节点",
-        "🇭🇰 香港家宽",
-        "🇭🇰 香港节点",
-        "🔰 节点选择",
-        "DIRECT",
-        "REJECT",
-      ],
+      proxies: [...REGION_GROUP_NAMES_NO_HK_HOME, "🔰 节点选择", "DIRECT", "REJECT"],
     },
   ];
 
@@ -406,11 +489,11 @@ function main(config) {
     name: "♻️ 自动选择",
     type: "url-test",
     "include-all": true,
-    filter: "^((?!(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往)).)*$",
+    filter: "^((?!(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链)).)*$",
     url: "https://www.gstatic.com/generate_204",
-    interval: 600,
-    tolerance: 100,
-    lazy: false,
+    interval: 1800,
+    tolerance: 150,
+    lazy: true,
   };
 
   const directGroup = {
