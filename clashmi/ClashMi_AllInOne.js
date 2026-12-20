@@ -4,10 +4,11 @@
 //
 // Highlights:
 // - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
-// - 🇭🇰 香港节点 strictly excludes 🏠 [家宽] (kept separate in 🇭🇰 香港家宽) so AI-unlocked 🎞️ HK nodes never drift onto HK residential IPs.
+// - 🇭🇰 香港节点 and 🇺🇸 美国节点 strictly exclude 🏠 [家宽] (kept separate in 🇭🇰 香港家宽 / 🇺🇸 美国家宽) so datacenter and residential IPs never mix.
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x rate, ~3 MB/s DL & ~2 MB/s UL, JP natively supported by Google).
 //   Reason: Xeno's 🎞️ HK/TW nodes use rotating multi-IP SNAT pools (different public IP per TCP/UDP flow), which breaks Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
+// - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国家宽 (1.0x residential US IP) so Gemini Agent / account auth / Workspace share a consistent US region while 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
@@ -54,7 +55,7 @@ const REGION_FILTERS = {
   "🇭🇰 香港节点": { include: /(🇭🇰|香港|\bHK\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇹🇼 台湾节点": { include: /(🇹🇼|台湾|\bTW\b)/, exclude: EXCLUDE_RE },
   "🇯🇵 日本节点": { include: /(🇯🇵|日本|\bJP\b)/, exclude: EXCLUDE_RE },
-  "🇺🇸 美国节点": { include: /(🇺🇸|美国|\bUS\b)/, exclude: EXCLUDE_RE },
+  "🇺🇸 美国节点": { include: /(🇺🇸|美国|\bUS\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇭🇰 香港家宽": { include: /(家宽|🏠).*(🇭🇰|香港|\bHK\b)|(🇭🇰|香港|\bHK\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
   "🇹🇼 台湾家宽": { include: /(家宽|🏠).*(🇹🇼|台湾|\bTW\b)|(🇹🇼|台湾|\bTW\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
   "🇯🇵 日本家宽": { include: /(家宽|🏠).*(🇯🇵|日本|\bJP\b)|(🇯🇵|日本|\bJP\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
@@ -64,6 +65,7 @@ const REGION_FILTERS = {
 const CUSTOM_POLICY_NAMES = new Set([
   "🚀 Antigravity",
   "✨ Gemini",
+  "🔍 Google",
   "📺 YouTube",
   "🪙 OKX",
   "🎯 Polymarket US",
@@ -131,7 +133,8 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,anthropic.com,🤖 Claude.Ai",
   "DOMAIN,servd-anthropic-website.b-cdn.net,🤖 Claude.Ai",
 
-  // Gemini & AI Studio.
+  // Gemini & AI Studio (defaults to 🇺🇸 美国家宽).
+  "DOMAIN-SUFFIX,gemini.google,✨ Gemini",
   "DOMAIN-SUFFIX,gemini.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,bard.google.com,✨ Gemini",
   "DOMAIN,optimizationguide-pa.googleapis.com,✨ Gemini",
@@ -148,10 +151,13 @@ const PREPEND_RULES = [
   "DOMAIN,waa-pa.clients6.google.com,✨ Gemini",
   "DOMAIN,signaler-pa.googleapis.com,✨ Gemini",
   "DOMAIN-SUFFIX,labs.google,✨ Gemini",
+  "DOMAIN-SUFFIX,notebooklm.google,✨ Gemini",
   "DOMAIN-SUFFIX,notebooklm.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,deepmind.google,✨ Gemini",
+  "DOMAIN-SUFFIX,jules.google.com,✨ Gemini",
+  "DOMAIN-SUFFIX,opal.withgoogle.com,✨ Gemini",
 
-  // YouTube.
+  // YouTube (must precede 🔍 Google so video traffic stays on fast local nodes).
   "DOMAIN-SUFFIX,youtube.com,📺 YouTube",
   "DOMAIN-SUFFIX,youtu.be,📺 YouTube",
   "DOMAIN-SUFFIX,ytimg.com,📺 YouTube",
@@ -160,6 +166,58 @@ const PREPEND_RULES = [
   "DOMAIN,youtubei.googleapis.com,📺 YouTube",
   "DOMAIN,translate.googleapis.com,📺 YouTube",
   "DOMAIN,translate-pa.googleapis.com,📺 YouTube",
+
+  // Preserve Google direct fast-path & ad-blocking before catch-all 🔍 Google rules.
+  "DOMAIN,dl.google.com,🎯 直接连接",
+  "DOMAIN,mtalk.google.com,🎯 直接连接",
+  "DOMAIN-SUFFIX,googletraveladservices.com,🎯 直接连接",
+  "DOMAIN-SUFFIX,googleadservices.com,💬 广告",
+  "DOMAIN-SUFFIX,googleadsserving.cn,💬 广告",
+  "DOMAIN-SUFFIX,googlesyndication.com,💬 广告",
+  "DOMAIN-SUFFIX,googletagmanager.com,💬 广告",
+  "DOMAIN-SUFFIX,googletagservices.com,💬 广告",
+  "DOMAIN-SUFFIX,google-analytics.com,💬 广告",
+  "DOMAIN-SUFFIX,pagead.google.com,💬 广告",
+  "DOMAIN-SUFFIX,pagead.l.google.com,💬 广告",
+  "DOMAIN-SUFFIX,pagead-tpc.l.google.com,💬 广告",
+  "DOMAIN-SUFFIX,mobileads.google.com,💬 广告",
+  "DOMAIN-SUFFIX,afd.l.google.com,💬 广告",
+  "DOMAIN-SUFFIX,googlecommerce.com,💬 广告",
+  "DOMAIN-SUFFIX,csi.gstatic.com,💬 广告",
+  "DOMAIN-SUFFIX,badad.googleplex.com,💬 广告",
+
+  // Google services (defaults to 🇺🇸 美国家宽 for consistent US region with ✨ Gemini).
+  "DOMAIN-SUFFIX,google.com,🔍 Google",
+  "DOMAIN-SUFFIX,google.cn,🔍 Google",
+  "DOMAIN-SUFFIX,google.co.jp,🔍 Google",
+  "DOMAIN-SUFFIX,google.co.uk,🔍 Google",
+  "DOMAIN-SUFFIX,google.com.hk,🔍 Google",
+  "DOMAIN-SUFFIX,google.com.tw,🔍 Google",
+  "DOMAIN-SUFFIX,google.com.sg,🔍 Google",
+  "DOMAIN-SUFFIX,googleapis.com,🔍 Google",
+  "DOMAIN-SUFFIX,googleusercontent.com,🔍 Google",
+  "DOMAIN-SUFFIX,gstatic.com,🔍 Google",
+  "DOMAIN-SUFFIX,ggpht.com,🔍 Google",
+  "DOMAIN-SUFFIX,gmail.com,🔍 Google",
+  "DOMAIN-SUFFIX,googlemail.com,🔍 Google",
+  "DOMAIN-SUFFIX,withgoogle.com,🔍 Google",
+  "DOMAIN-SUFFIX,goog,🔍 Google",
+  "DOMAIN-SUFFIX,google,🔍 Google",
+  "DOMAIN-SUFFIX,recaptcha.net,🔍 Google",
+  "DOMAIN-SUFFIX,chrome.com,🔍 Google",
+  "DOMAIN-SUFFIX,chromium.org,🔍 Google",
+  "DOMAIN-SUFFIX,android.com,🔍 Google",
+  "DOMAIN-SUFFIX,firebaseio.com,🔍 Google",
+  "DOMAIN-SUFFIX,firebaseapp.com,🔍 Google",
+  "DOMAIN-SUFFIX,web.app,🔍 Google",
+  "DOMAIN-SUFFIX,gvt0.com,🔍 Google",
+  "DOMAIN-SUFFIX,gvt1.com,🔍 Google",
+  "DOMAIN-SUFFIX,gvt2.com,🔍 Google",
+  "DOMAIN-SUFFIX,gvt3.com,🔍 Google",
+  "DOMAIN-SUFFIX,1e100.net,🔍 Google",
+  "DOMAIN-SUFFIX,g.co,🔍 Google",
+  "DOMAIN-SUFFIX,goo.gl,🔍 Google",
+  "DOMAIN-KEYWORD,google,🔍 Google",
 
   // Crypto / Prediction.
   "DOMAIN-SUFFIX,okx.com,🪙 OKX",
@@ -397,7 +455,35 @@ function main(config, profileName) {
     {
       name: "✨ Gemini",
       type: "select",
-      proxies: [...REGION_GROUP_NAMES_NO_HK_HOME, "🔰 节点选择", "DIRECT", "REJECT"],
+      proxies: [
+        "🇺🇸 美国家宽",
+        "🇺🇸 美国节点",
+        "🇯🇵 日本家宽",
+        "🇹🇼 台湾家宽",
+        "🇯🇵 日本节点",
+        "🇹🇼 台湾节点",
+        "🇭🇰 香港节点",
+        "🔰 节点选择",
+        "DIRECT",
+        "REJECT",
+      ],
+    },
+    {
+      name: "🔍 Google",
+      type: "select",
+      proxies: [
+        "🇺🇸 美国家宽",
+        "🇺🇸 美国节点",
+        "🇯🇵 日本家宽",
+        "🇹🇼 台湾家宽",
+        "🇯🇵 日本节点",
+        "🇹🇼 台湾节点",
+        "🇭🇰 香港节点",
+        "🇭🇰 香港家宽",
+        "🔰 节点选择",
+        "DIRECT",
+        "REJECT",
+      ],
     },
     {
       name: "📺 YouTube",
