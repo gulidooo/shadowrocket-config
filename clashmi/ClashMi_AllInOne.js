@@ -8,7 +8,7 @@
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x rate, ~3 MB/s DL & ~2 MB/s UL, JP natively supported by Google).
 //   Reason: Xeno's 🎞️ HK/TW nodes use rotating multi-IP SNAT pools (different public IP per TCP/UDP flow), which breaks Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
-// - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国家宽 (1.0x residential US IP) so Gemini Agent / account auth / Workspace share a consistent US region while 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
+// - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国节点 (all 5 🎞️ 1.0x US nodes verified as clean "United States" by Google; Xeno's 🇺🇸 美国家宽 IPs are currently geolocated to China/"送中" by Google). 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
@@ -133,7 +133,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,anthropic.com,🤖 Claude.Ai",
   "DOMAIN,servd-anthropic-website.b-cdn.net,🤖 Claude.Ai",
 
-  // Gemini & AI Studio (defaults to 🇺🇸 美国家宽).
+  // Gemini & AI Studio (defaults to 🇺🇸 美国节点 — verified clean US geolocation by Google).
   "DOMAIN-SUFFIX,gemini.google,✨ Gemini",
   "DOMAIN-SUFFIX,gemini.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,bard.google.com,✨ Gemini",
@@ -186,7 +186,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,csi.gstatic.com,💬 广告",
   "DOMAIN-SUFFIX,badad.googleplex.com,💬 广告",
 
-  // Google services (defaults to 🇺🇸 美国家宽 for consistent US region with ✨ Gemini).
+  // Google services (defaults to 🇺🇸 美国节点 for consistent clean US region with ✨ Gemini).
   "DOMAIN-SUFFIX,google.com,🔍 Google",
   "DOMAIN-SUFFIX,google.cn,🔍 Google",
   "DOMAIN-SUFFIX,google.co.jp,🔍 Google",
@@ -456,8 +456,8 @@ function main(config, profileName) {
       name: "✨ Gemini",
       type: "select",
       proxies: [
-        "🇺🇸 美国家宽",
         "🇺🇸 美国节点",
+        "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
         "🇯🇵 日本节点",
@@ -472,8 +472,8 @@ function main(config, profileName) {
       name: "🔍 Google",
       type: "select",
       proxies: [
-        "🇺🇸 美国家宽",
         "🇺🇸 美国节点",
+        "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
         "🇯🇵 日本节点",
