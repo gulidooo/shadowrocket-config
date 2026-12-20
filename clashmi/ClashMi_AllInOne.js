@@ -169,7 +169,6 @@ const PREPEND_RULES = [
 
   // Preserve Google direct fast-path & ad-blocking before catch-all 🔍 Google rules.
   "DOMAIN,dl.google.com,🎯 直接连接",
-  "DOMAIN,mtalk.google.com,🎯 直接连接",
   "DOMAIN-SUFFIX,googletraveladservices.com,🎯 直接连接",
   "DOMAIN-SUFFIX,googleadservices.com,💬 广告",
   "DOMAIN-SUFFIX,googleadsserving.cn,💬 广告",
@@ -210,6 +209,8 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,firebaseio.com,🔍 Google",
   "DOMAIN-SUFFIX,firebaseapp.com,🔍 Google",
   "DOMAIN-SUFFIX,web.app,🔍 Google",
+  "DOMAIN-SUFFIX,app-analytics-services.com,🔍 Google",
+  "DOMAIN-SUFFIX,app-measurement.com,🔍 Google",
   "DOMAIN-SUFFIX,gvt0.com,🔍 Google",
   "DOMAIN-SUFFIX,gvt1.com,🔍 Google",
   "DOMAIN-SUFFIX,gvt2.com,🔍 Google",
