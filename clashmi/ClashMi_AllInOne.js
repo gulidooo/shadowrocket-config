@@ -84,6 +84,13 @@ const SPECIAL_REBUILT_NAMES = new Set([
 ]);
 
 const PREPEND_RULES = [
+  // Tailscale (DIRECT to enable P2P hole-punching & nearby DERP instead of overseas proxy relay).
+  "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+  "DOMAIN-SUFFIX,tailscale.com,DIRECT",
+  "DOMAIN-SUFFIX,tailscale.io,DIRECT",
+  "DOMAIN-SUFFIX,ts.net,DIRECT",
+  "AND,((NETWORK,udp),(DST-PORT,41641)),DIRECT",
+
   // Scoped QUIC (UDP 443) reject for X/Twitter media so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twimg.com)),REJECT",
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,x.com)),REJECT",
@@ -411,6 +418,14 @@ function patchDnsAndPerformance(config, isVerge) {
       "119.29.29.29",
       "114.114.114.114",
     ];
+    if (Array.isArray(config.dns["fake-ip-filter"])) {
+      config.dns["fake-ip-filter"] = uniq([
+        ...config.dns["fake-ip-filter"],
+        "+.tailscale.com",
+        "+.tailscale.io",
+        "+.ts.net",
+      ]);
+    }
   }
 }
 
