@@ -63,6 +63,7 @@ const REGION_FILTERS = {
 };
 
 const CUSTOM_POLICY_NAMES = new Set([
+  "🔗 Tailscale",
   "🚀 Antigravity",
   "✨ Gemini",
   "🔍 Google",
@@ -84,12 +85,9 @@ const SPECIAL_REBUILT_NAMES = new Set([
 ]);
 
 const PREPEND_RULES = [
-  // Tailscale (DIRECT to enable P2P hole-punching & nearby DERP instead of overseas proxy relay).
+  // Tailscale virtual CGNAT subnet & MagicDNS must always stay local/DIRECT.
   "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
-  "DOMAIN-SUFFIX,tailscale.com,DIRECT",
-  "DOMAIN-SUFFIX,tailscale.io,DIRECT",
   "DOMAIN-SUFFIX,ts.net,DIRECT",
-  "AND,((NETWORK,udp),(DST-PORT,41641)),DIRECT",
 
   // Scoped QUIC (UDP 443) reject for X/Twitter media so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twimg.com)),REJECT",
@@ -115,6 +113,13 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,turns.goog,🚀 Antigravity",
   "DOMAIN-SUFFIX,stun.l.google.com,🚀 Antigravity",
   "IP-CIDR,74.125.247.0/24,🚀 Antigravity,no-resolve",
+
+  // Tailscale control/DERP/STUN/WireGuard (defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 to meet office Mac A in Tokyo;
+  // placed after 🚀 Antigravity so Antigravity's turns.goog/74.125.247.0/24 match first).
+  "DOMAIN-SUFFIX,tailscale.com,🔗 Tailscale",
+  "DOMAIN-SUFFIX,tailscale.io,🔗 Tailscale",
+  "AND,((NETWORK,udp),(DST-PORT,3478)),🔗 Tailscale",
+  "AND,((NETWORK,udp),(DST-PORT,41641)),🔗 Tailscale",
 
   // Grok & Cursor.
   "DOMAIN-SUFFIX,x.ai,🤖 Grok",
@@ -421,8 +426,6 @@ function patchDnsAndPerformance(config, isVerge) {
     if (Array.isArray(config.dns["fake-ip-filter"])) {
       config.dns["fake-ip-filter"] = uniq([
         ...config.dns["fake-ip-filter"],
-        "+.tailscale.com",
-        "+.tailscale.io",
         "+.ts.net",
       ]);
     }
@@ -448,6 +451,21 @@ function main(config, profileName) {
   });
 
   const customPolicies = [
+    // Tailscale defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed Tokyo IP) so home clients meet office Mac A in Tokyo.
+    // Switch to DIRECT in dashboard if a domestic custom DERP/STUN is added later.
+    {
+      name: "🔗 Tailscale",
+      type: "select",
+      proxies: uniq([
+        ...(availableProxyNames.has("🎞️ 1.0x 🇯🇵 日本 JP - o3") ? ["🎞️ 1.0x 🇯🇵 日本 JP - o3"] : []),
+        "🇯🇵 日本节点",
+        "🇭🇰 香港节点",
+        "DIRECT",
+        "🔰 节点选择",
+        ...jpDirectNodes,
+        ...hkDirectNodes,
+      ]),
+    },
     // Antigravity defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x, fast DL/UL, JP natively supported):
     // Xeno's 🎞️ HK/TW nodes rotate exit IPs per socket (multi-IP SNAT), breaking WebRTC STUN/TURN (rt.turns.goog) on mobile remote history sync.
     {
