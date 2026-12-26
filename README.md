@@ -26,3 +26,17 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
   - Pure CN DNS (`223.5.5.5`, `119.29.29.29`, AliDNS DoH, DNSPod DoH) to prevent `respect-rules` health-check cancellation storms.
   - `find-process-mode: off` on router OpenClash to avoid wasted per-connection `/proc` scans; `unified-delay` & `tcp-concurrent` enabled; IPv6 disabled.
   - Scoped UDP 443 (QUIC) `REJECT` for X/Twitter media domains in Clash Mi so cellular 5G falls back cleanly to HTTP/2 without impacting domestic QUIC.
+
+## Policy Group Selection Rationale & Field Notes
+
+| Group | Default | Why |
+|---|---|---|
+|  |  (fallback ) | Mobile Remote Control relies on WebRTC (, , ), which breaks when UDP packets rotate across multi-IP SNAT pools. All 5 TW residential entries share a single fixed native residential IP (, ~155ms UDP STUN, Google-supported), so  can fail over relays without changing egress IP. Datacenter JP/HK/TW nodes rotate UDP exit IPs per flow, forcing slow TCP TURN fallback. |
+|  &  |  | Unlocks US-first/US-only features (Gemini Agent, Deep Research, Search AI Mode, Google Labs: Flow/Whisk/Veo/Opal/Jules). Datacenter US nodes () are verified clean  by Google, whereas the US residential pool was mis-geolocated to CN. |
+|  | Fast local regional group | Placed ahead of  so 4K streaming uses fast nearby nodes while keeping Google ad-blocking and / . |
+|  /  /  |  | Single fixed native HK residential IP to avoid datacenter multi-IP risk controls. |
+|  /  |  /  | Regional compliance and risk-control separation. |
+
+### Operational Notes
+- **Switch-node clean flush**: After changing  live on a router, flush existing , , , and  connections together to avoid signaling/TURN split-brain.
+- **Keep Tailscale out of brittle proxy overrides**: Avoid forcing Tailscale STUN/DERP through airport proxy groups (multi-IP UDP relays flatten global DERP RTTs and break nearest-DERP selection).
