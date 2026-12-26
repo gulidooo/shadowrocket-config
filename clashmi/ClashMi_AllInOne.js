@@ -4,7 +4,8 @@
 //
 // Highlights:
 // - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
-// - 🇭🇰 香港节点, 🇯🇵 日本节点, and 🇺🇸 美国节点 strictly exclude 🏠 [家宽] (kept separate in 🇭🇰 香港家宽 / 🇺🇸 美国家宽) so datacenter and residential IPs never mix.
+// - All 4 datacenter regional groups (🇭🇰 香港节点, 🇹🇼 台湾节点, 🇯🇵 日本节点, 🇺🇸 美国节点) strictly exclude 🏠 [家宽] (kept separate in the 4 家宽 groups) so datacenter and residential IPs never mix.
+// - All 8 regional groups and ♻️ 自动选择 also exclude non-digit-ending lines (e.g. - OC, direct-relay suffixes) via [^0-9]$ so slow/legacy suffix nodes are filtered out automatically.
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🇹🇼 台湾家宽 (all 5 entries share one single fixed Chunghwa Telecom residential IP, 1.0x rate, ~155ms UDP STUN, TW natively supported by Google).
 //   Reason: Xeno's 🎞️ JP/HK/TW datacenter nodes all rotate exit IPs across multi-IP SNAT pools per UDP flow, breaking Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
@@ -48,12 +49,12 @@ const AI_ORIGINAL_GROUPS = new Set([
   "🤖 Claude.Ai",
 ]);
 
-const EXCLUDE_RE = /(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连)/;
+const EXCLUDE_RE = /(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|[^0-9]$)/;
 const HOME_RE = /(家宽|🏠)/;
 
 const REGION_FILTERS = {
   "🇭🇰 香港节点": { include: /(🇭🇰|香港|\bHK\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
-  "🇹🇼 台湾节点": { include: /(🇹🇼|台湾|\bTW\b)/, exclude: EXCLUDE_RE },
+  "🇹🇼 台湾节点": { include: /(🇹🇼|台湾|\bTW\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇯🇵 日本节点": { include: /(🇯🇵|日本|\bJP\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇺🇸 美国节点": { include: /(🇺🇸|美国|\bUS\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇭🇰 香港家宽": { include: /(家宽|🏠).*(🇭🇰|香港|\bHK\b)|(🇭🇰|香港|\bHK\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
@@ -133,7 +134,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,anthropic.com,🤖 Claude.Ai",
   "DOMAIN,servd-anthropic-website.b-cdn.net,🤖 Claude.Ai",
 
-  // Gemini & AI Studio (defaults to 🇺🇸 美国节点 — verified clean US geolocation by Google).
+  // Gemini & AI Studio (defaults to 🇯🇵 日本节点 — 1.0x Tokyo, Gemini Agent supported; 🇺🇸 美国节点 kept as fallback).
   "DOMAIN-SUFFIX,gemini.google,✨ Gemini",
   "DOMAIN-SUFFIX,gemini.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,bard.google.com,✨ Gemini",
@@ -185,7 +186,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,csi.gstatic.com,💬 广告",
   "DOMAIN-SUFFIX,badad.googleplex.com,💬 广告",
 
-  // Google services (defaults to 🇺🇸 美国节点 for consistent clean US region with ✨ Gemini).
+  // Google services (defaults to 🇯🇵 日本节点 for low latency and region consistency with ✨ Gemini).
   "DOMAIN-SUFFIX,google.com,🔍 Google",
   "DOMAIN-SUFFIX,google.cn,🔍 Google",
   "DOMAIN-SUFFIX,google.co.jp,🔍 Google",
@@ -547,7 +548,7 @@ function main(config, profileName) {
     name: "♻️ 自动选择",
     type: "url-test",
     "include-all": true,
-    "exclude-filter": "(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连)",
+    "exclude-filter": "(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|家宽|🏠|[^0-9]$)",
     url: "https://www.gstatic.com/generate_204",
     interval: 1800,
     tolerance: 150,

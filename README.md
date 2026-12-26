@@ -14,7 +14,7 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
 ## Key Design Highlights
 
 - **Dynamic Regex Regional Pools**: All 8 regional `url-test` groups (`🇭🇰 香港节点`, `🇹🇼 台湾节点`, `🇯🇵 日本节点`, `🇺🇸 美国节点` + 4 `家宽` residential pools) use dynamic regex matching (`include-all` + `filter` + `exclude-filter`), automatically excluding info banners, dead fallback lines, Starlink, and direct-relay test nodes.
-- **Datacenter vs Residential Separation**: `🇭🇰 香港节点`, `🇯🇵 日本节点`, and `🇺🇸 美国节点` strictly exclude `🏠 [家宽]` (kept separate in `🇭🇰 香港家宽` / `🇺🇸 美国家宽`) so datacenter and residential IPs never drift into each other.
+- **Datacenter vs Residential Separation & Clean Suffix Filtering**: All 4 datacenter regional groups (`🇭🇰 香港节点`, `🇹🇼 台湾节点`, `🇯🇵 日本节点`, `🇺🇸 美国节点`) strictly exclude `🏠 [家宽]` (kept separate in the 4 `家宽` groups), and all 8 regional groups plus `♻️ 自动选择` exclude non-digit-ending lines (e.g. `- OC`) via `[^0-9]$` so slow/legacy relay suffixes never enter `url-test` pools.
 - **HK Banks & Brokers on Fixed HK Residential**: `🏦 汇丰香港`, `🏦 香港银行`, and `📈 香港券商` default to `🇭🇰 香港家宽` (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 - **Google-Family 4-Tier Split**:
   1. `🚀 Antigravity` defaults to `🇹🇼 台湾家宽` (all 5 entries share one single fixed native TW residential IP, `1.0x`, ~155ms UDP STUN, TW natively supported by Google) to preserve WebRTC STUN/TURN consistency.
