@@ -27,11 +27,11 @@ const REGION_GROUP_NAMES = [
 
 const REGION_GROUP_NAMES_NO_HK_HOME = [
   "🇹🇼 台湾家宽",
+  "🇯🇵 日本节点",
+  "🇺🇸 美国节点",
   "🇹🇼 台湾节点",
   "🇯🇵 日本家宽",
   "🇺🇸 美国家宽",
-  "🇯🇵 日本节点",
-  "🇺🇸 美国节点",
   "🇭🇰 香港节点",
 ];
 
@@ -512,7 +512,7 @@ function main(config, profileName) {
     {
       name: "🎯 Polymarket US",
       type: "select",
-      proxies: ["🇺🇸 美国家宽", "🇺🇸 美国节点", "REJECT"],
+      proxies: ["🇺🇸 美国节点", "🇺🇸 美国家宽", "REJECT"],
     },
     {
       name: "📈 香港券商",

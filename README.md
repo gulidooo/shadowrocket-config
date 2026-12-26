@@ -20,7 +20,7 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
   1. `🚀 Antigravity` defaults to `🇹🇼 台湾家宽` (all 5 entries share one single fixed native TW residential IP, `1.0x`, ~155ms UDP STUN, TW natively supported by Google) to preserve WebRTC STUN/TURN consistency.
   2. `✨ Gemini` and `🔍 Google` both default to `🇯🇵 日本节点` (`1.0x` Tokyo `url-test`, ~320–360ms vs US ~620ms, Gemini Agent supported in JP; `🇺🇸 美国节点` kept right below as 1-click fallback for any US-only Labs) so Gemini, Google account auth, and Workspace stay fast and region-consistent.
   3. `📺 YouTube` sits above `🔍 Google` so 4K video stays on fast local nodes, and Google ad-blocking (`💬 广告`) plus `dl.google.com` / `mtalk.google.com` (`DIRECT`) are preserved right above `🔍 Google`.
-- **Crypto**: `🪙 OKX` defaults to `🇺🇸 美国节点`; `🎯 Polymarket US` defaults to `🇺🇸 美国家宽`.
+- **Crypto**: `🪙 OKX` (OKX US) and `🎯 Polymarket US` both default to `🇺🇸 美国节点` (`1.0x`, verified clean US IP, avoiding slow/flaky `🇺🇸 美国家宽`).
 - **Stability & Performance**:
   - `url-test` interval relaxed to `1800s` (30 min), `tolerance: 150`, `lazy: true`.
   - Pure CN DNS (`223.5.5.5`, `119.29.29.29`, AliDNS DoH, DNSPod DoH) to prevent `respect-rules` health-check cancellation storms.
@@ -33,9 +33,10 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
 |---|---|---|
 | `🚀 Antigravity` | `🇹🇼 台湾家宽` (fallback `🎞️ 1.0x 🇯🇵 JP - o3`) | Mobile Remote Control relies on WebRTC (`rt.turns.goog`, `stun.l.google.com`, `74.125.247.0/24`), which breaks when UDP packets rotate across multi-IP SNAT pools. All 5 TW residential entries share a single fixed native residential IP (`1.0x`, ~155ms UDP STUN, Google-supported), so `url-test` can fail over relays without changing egress IP. Datacenter JP/HK/TW nodes rotate UDP exit IPs per flow, forcing slow TCP TURN fallback. |
 | `✨ Gemini` & `🔍 Google` | `🇯🇵 日本节点` (fallback `🇺🇸 美国节点`) | Gemini Agent now supports Japan; `🇯🇵 日本节点` (`url-test` over `1.0x` Tokyo nodes, excluding `2.0x` residential) cuts latency nearly in half (~320–360ms vs US ~620ms) while keeping `🇺🇸 美国节点` as 1-click fallback for any US-only Google Labs features. |
-| `📺 YouTube` | Fast local regional group | Placed ahead of `🔍 Google` so 4K streaming uses fast nearby nodes while keeping Google ad-blocking and `dl.google.com`/`mtalk.google.com` `DIRECT`. |
+| `📺 YouTube` & `🌍 国外媒体` | `🇭🇰 香港节点` | Placed ahead of `🔍 Google` so 4K streaming uses fast `1.0x` nearby nodes (~35ms) instead of `2.0x` JP residential, while keeping Google ad-blocking and `dl.google.com`/`mtalk.google.com` `DIRECT`. |
+| `🤖 Claude.Ai` & `🤖 ChatGPT` | `🇹🇼 台湾家宽` (fallback `🇯🇵 日本节点` / `🇺🇸 美国节点`) | Both services officially support Taiwan & Japan (and block HK). `🇹🇼 台湾家宽` is `1.0x` with a single fixed native residential IP (~318–1360ms vs `2.0x` `🇯🇵 日本家宽` at 5–8s), minimizing datacenter IP risk controls. |
 | `🏦 汇丰香港` / `🏦 香港银行` / `📈 香港券商` | `🇭🇰 香港家宽` | Single fixed native HK residential IP to avoid datacenter multi-IP risk controls. |
-| `🪙 OKX` / `🎯 Polymarket US` | `🇺🇸 美国节点` / `🇺🇸 美国家宽` | Regional compliance and risk-control separation. |
+| `🪙 OKX` / `🎯 Polymarket US` | `🇺🇸 美国节点` | OKX US (`okx.com/en-us`) and `polymarket.us` both require clean US IPs; `🇺🇸 美国节点` (`1.0x`) avoids the 8s timeout/packet-loss observed on `🇺🇸 美国家宽`. |
 
 ### Operational Notes
 - **Switch-node clean flush**: After changing `🚀 Antigravity` live on a router, flush existing `jetski-webchannel.googleapis.com`, `aicode.googleapis.com`, `rt.turns.goog`, and `74.125.247.0/24` connections together to avoid signaling/TURN split-brain.
