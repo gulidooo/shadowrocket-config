@@ -4,11 +4,11 @@
 //
 // Highlights:
 // - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
-// - 🇭🇰 香港节点 and 🇺🇸 美国节点 strictly exclude 🏠 [家宽] (kept separate in 🇭🇰 香港家宽 / 🇺🇸 美国家宽) so datacenter and residential IPs never mix.
+// - 🇭🇰 香港节点, 🇯🇵 日本节点, and 🇺🇸 美国节点 strictly exclude 🏠 [家宽] (kept separate in 🇭🇰 香港家宽 / 🇺🇸 美国家宽) so datacenter and residential IPs never mix.
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🇹🇼 台湾家宽 (all 5 entries share one single fixed Chunghwa Telecom residential IP, 1.0x rate, ~155ms UDP STUN, TW natively supported by Google).
 //   Reason: Xeno's 🎞️ JP/HK/TW datacenter nodes all rotate exit IPs across multi-IP SNAT pools per UDP flow, breaking Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
-// - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国节点 (all 5 🎞️ 1.0x US nodes verified as clean "United States" by Google; Xeno's 🇺🇸 美国家宽 IPs are currently geolocated to China/"送中" by Google). 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
+// - ✨ Gemini and 🔍 Google both default to 🇯🇵 日本节点 (1.0x Tokyo AS38136, ~320-360ms vs US ~620ms, Gemini Agent supported in JP; 🇺🇸 美国节点 kept as 2nd choice for any US-only Labs). 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
@@ -54,7 +54,7 @@ const HOME_RE = /(家宽|🏠)/;
 const REGION_FILTERS = {
   "🇭🇰 香港节点": { include: /(🇭🇰|香港|\bHK\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇹🇼 台湾节点": { include: /(🇹🇼|台湾|\bTW\b)/, exclude: EXCLUDE_RE },
-  "🇯🇵 日本节点": { include: /(🇯🇵|日本|\bJP\b)/, exclude: EXCLUDE_RE },
+  "🇯🇵 日本节点": { include: /(🇯🇵|日本|\bJP\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇺🇸 美国节点": { include: /(🇺🇸|美国|\bUS\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
   "🇭🇰 香港家宽": { include: /(家宽|🏠).*(🇭🇰|香港|\bHK\b)|(🇭🇰|香港|\bHK\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
   "🇹🇼 台湾家宽": { include: /(家宽|🏠).*(🇹🇼|台湾|\bTW\b)|(🇹🇼|台湾|\bTW\b).*(家宽|🏠)/, exclude: EXCLUDE_RE },
@@ -457,11 +457,11 @@ function main(config, profileName) {
       name: "✨ Gemini",
       type: "select",
       proxies: [
+        "🇯🇵 日本节点",
         "🇺🇸 美国节点",
         "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
-        "🇯🇵 日本节点",
         "🇹🇼 台湾节点",
         "🇭🇰 香港节点",
         "🔰 节点选择",
@@ -473,11 +473,11 @@ function main(config, profileName) {
       name: "🔍 Google",
       type: "select",
       proxies: [
+        "🇯🇵 日本节点",
         "🇺🇸 美国节点",
         "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
-        "🇯🇵 日本节点",
         "🇹🇼 台湾节点",
         "🇭🇰 香港节点",
         "🇭🇰 香港家宽",
