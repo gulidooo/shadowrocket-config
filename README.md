@@ -17,7 +17,7 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
 - **Datacenter vs Residential Separation**: `🇭🇰 香港节点` and `🇺🇸 美国节点` strictly exclude `🏠 [家宽]` (kept separate in `🇭🇰 香港家宽` / `🇺🇸 美国家宽`) so datacenter and residential IPs never drift into each other.
 - **HK Banks & Brokers on Fixed HK Residential**: `🏦 汇丰香港`, `🏦 香港银行`, and `📈 香港券商` default to `🇭🇰 香港家宽` (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 - **Google-Family 4-Tier Split**:
-  1. `🚀 Antigravity` defaults to `🎞️ 1.0x 🇯🇵 日本 JP - o3` (single fixed exit IP, `1.0x`, fast DL/UL, JP natively supported by Google) to preserve WebRTC STUN/TURN consistency.
+  1. `🚀 Antigravity` defaults to `🇹🇼 台湾家宽` (all 5 entries share one single fixed native TW residential IP, `1.0x`, ~155ms UDP STUN, TW natively supported by Google) to preserve WebRTC STUN/TURN consistency.
   2. `✨ Gemini` and `🔍 Google` both default to `🇺🇸 美国节点` (all 5 `🎞️ 1.0x` US nodes verified as clean `United States` by Google; Xeno's US residential pool is currently geolocated to China by Google) so Gemini Agent, Google account auth, Google One, and Workspace share a consistent US region without HK/CN IP leakage.
   3. `📺 YouTube` sits above `🔍 Google` so 4K video stays on fast local nodes, and Google ad-blocking (`💬 广告`) plus `dl.google.com` / `mtalk.google.com` (`DIRECT`) are preserved right above `🔍 Google`.
 - **Crypto**: `🪙 OKX` defaults to `🇺🇸 美国节点`; `🎯 Polymarket US` defaults to `🇺🇸 美国家宽`.
