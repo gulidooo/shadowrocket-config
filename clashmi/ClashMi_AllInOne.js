@@ -6,8 +6,8 @@
 // - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
 // - 🇭🇰 香港节点 and 🇺🇸 美国节点 strictly exclude 🏠 [家宽] (kept separate in 🇭🇰 香港家宽 / 🇺🇸 美国家宽) so datacenter and residential IPs never mix.
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
-// - Dedicated 🚀 Antigravity group defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x rate, ~3 MB/s DL & ~2 MB/s UL, JP natively supported by Google).
-//   Reason: Xeno's 🎞️ HK/TW nodes use rotating multi-IP SNAT pools (different public IP per TCP/UDP flow), which breaks Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
+// - Dedicated 🚀 Antigravity group defaults to 🇹🇼 台湾家宽 (all 5 entries share one single fixed Chunghwa Telecom residential IP, 1.0x rate, ~155ms UDP STUN, TW natively supported by Google).
+//   Reason: Xeno's 🎞️ JP/HK/TW datacenter nodes all rotate exit IPs across multi-IP SNAT pools per UDP flow, breaking Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
 // - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国节点 (all 5 🎞️ 1.0x US nodes verified as clean "United States" by Google; Xeno's 🇺🇸 美国家宽 IPs are currently geolocated to China/"送中" by Google). 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
@@ -89,7 +89,7 @@ const PREPEND_RULES = [
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,x.com)),REJECT",
   "AND,((NETWORK,udp),(DST-PORT,443),(DOMAIN-SUFFIX,twitter.com)),REJECT",
 
-  // Antigravity (defaults to non-residential 🇭🇰 香港节点).
+  // Antigravity (defaults to 🇹🇼 台湾家宽 single fixed residential IP).
   "DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity.google.com,🚀 Antigravity",
   "DOMAIN-SUFFIX,antigravity.static.usercontent.goog,🚀 Antigravity",
@@ -433,18 +433,18 @@ function main(config, profileName) {
   });
 
   const customPolicies = [
-    // Antigravity defaults to 🎞️ 1.0x 🇯🇵 日本 JP - o3 (single fixed exit IP, 1.0x, fast DL/UL, JP natively supported):
-    // Xeno's 🎞️ HK/TW nodes rotate exit IPs per socket (multi-IP SNAT), breaking WebRTC STUN/TURN (rt.turns.goog) on mobile remote history sync.
+    // Antigravity defaults to 🇹🇼 台湾家宽 (1.0x, all 5 entries exit via one single fixed native TW residential IP):
+    // Xeno's 🎞️ JP/HK/TW datacenter nodes rotate exit IPs per UDP flow (multi-IP SNAT), breaking WebRTC STUN/TURN (rt.turns.goog) on mobile remote history sync.
     {
       name: "🚀 Antigravity",
       type: "select",
       proxies: uniq([
+        "🇹🇼 台湾家宽",
         ...jpDirectNodes,
         ...hkDirectNodes,
         "🇯🇵 日本节点",
         "🇭🇰 香港节点",
         "🇯🇵 日本家宽",
-        "🇹🇼 台湾家宽",
         "🇹🇼 台湾节点",
         "🇺🇸 美国家宽",
         "🇺🇸 美国节点",
