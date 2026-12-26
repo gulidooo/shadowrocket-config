@@ -9,7 +9,7 @@
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🇹🇼 台湾家宽 (all 5 entries share one single fixed Chunghwa Telecom residential IP, 1.0x rate, ~155ms UDP STUN, TW natively supported by Google).
 //   Reason: Xeno's 🎞️ JP/HK/TW datacenter nodes all rotate exit IPs across multi-IP SNAT pools per UDP flow, breaking Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
-// - ✨ Gemini and 🔍 Google both default to 🇯🇵 日本节点 (1.0x Tokyo AS38136, ~320-360ms vs US ~620ms, Gemini Agent supported in JP; 🇺🇸 美国节点 kept as 2nd choice for any US-only Labs). 📺 YouTube stays on fast local nodes and Google ad-blocking stays intact.
+// - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国节点 (1.0x verified clean US IP; required for Gemini Agent, Search AI Mode, and US-only Google Labs — verified 2026-12-26 that switching to 🇯🇵 日本节点 drops Gemini Agent in iOS app; 🇺🇸 美国家宽 avoided due to slow/CN-geolocated IPs). 📺 YouTube stays on 🇭🇰 香港节点 and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
@@ -134,7 +134,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,anthropic.com,🤖 Claude.Ai",
   "DOMAIN,servd-anthropic-website.b-cdn.net,🤖 Claude.Ai",
 
-  // Gemini & AI Studio (defaults to 🇯🇵 日本节点 — 1.0x Tokyo, Gemini Agent supported; 🇺🇸 美国节点 kept as fallback).
+  // Gemini & AI Studio (defaults to 🇺🇸 美国节点 — required for Gemini Agent & US-first Google Labs).
   "DOMAIN-SUFFIX,gemini.google,✨ Gemini",
   "DOMAIN-SUFFIX,gemini.google.com,✨ Gemini",
   "DOMAIN-SUFFIX,bard.google.com,✨ Gemini",
@@ -186,7 +186,7 @@ const PREPEND_RULES = [
   "DOMAIN-SUFFIX,csi.gstatic.com,💬 广告",
   "DOMAIN-SUFFIX,badad.googleplex.com,💬 广告",
 
-  // Google services (defaults to 🇯🇵 日本节点 for low latency and region consistency with ✨ Gemini).
+  // Google services (defaults to 🇺🇸 美国节点 for consistent clean US region with ✨ Gemini).
   "DOMAIN-SUFFIX,google.com,🔍 Google",
   "DOMAIN-SUFFIX,google.cn,🔍 Google",
   "DOMAIN-SUFFIX,google.co.jp,🔍 Google",
@@ -458,8 +458,8 @@ function main(config, profileName) {
       name: "✨ Gemini",
       type: "select",
       proxies: [
-        "🇯🇵 日本节点",
         "🇺🇸 美国节点",
+        "🇯🇵 日本节点",
         "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
@@ -474,8 +474,8 @@ function main(config, profileName) {
       name: "🔍 Google",
       type: "select",
       proxies: [
-        "🇯🇵 日本节点",
         "🇺🇸 美国节点",
+        "🇯🇵 日本节点",
         "🇺🇸 美国家宽",
         "🇯🇵 日本家宽",
         "🇹🇼 台湾家宽",
