@@ -12,6 +12,7 @@
 // - ✨ Gemini and 🔍 Google both default to 🇺🇸 美国节点 (1.0x verified clean US IP; required for Gemini Agent, Search AI Mode, and US-only Google Labs — verified 2026-12-26 that switching to 🇯🇵 日本节点 drops Gemini Agent in iOS app; 🇺🇸 美国家宽 avoided due to slow/CN-geolocated IPs). 📺 YouTube stays on 🇭🇰 香港节点 and Google ad-blocking stays intact.
 // - Regional url-test groups use 30-minute intervals (1800s), tolerance 150, lazy: true, and exclude dead/Starlink/direct-relay nodes.
 // - Strips 168.95.x.x from subscription DNS to prevent respect-rules cancellation storms; enables unified-delay & tcp-concurrent.
+// - Sets profile["store-selected"] = false so syncing from git always applies each group's #1 default without stale cache.db overrides.
 // - Scoped UDP 443 (QUIC) REJECT for X/Twitter media domains so iOS cellular falls back cleanly to HTTP/2 without breaking domestic QUIC.
 
 const REGION_GROUP_NAMES = [
@@ -398,6 +399,10 @@ function patchDnsAndPerformance(config, isVerge) {
   }
   config["unified-delay"] = true;
   config["tcp-concurrent"] = true;
+  config.profile = {
+    ...(config.profile && typeof config.profile === "object" ? config.profile : {}),
+    "store-selected": false,
+  };
 
   if (config.dns && typeof config.dns === "object") {
     config.dns.ipv6 = false;

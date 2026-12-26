@@ -25,6 +25,7 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
   - `url-test` interval relaxed to `1800s` (30 min), `tolerance: 150`, `lazy: true`.
   - Pure CN DNS (`223.5.5.5`, `119.29.29.29`, AliDNS DoH, DNSPod DoH) to prevent `respect-rules` health-check cancellation storms.
   - `find-process-mode: off` on router OpenClash to avoid wasted per-connection `/proc` scans; `unified-delay` & `tcp-concurrent` enabled; IPv6 disabled.
+  - `profile.store-selected: false` across OpenClash, Clash Mi, and Clash Verge so every reload/sync strictly follows each group's `#1` git default without stale `cache.db` overrides.
   - Scoped UDP 443 (QUIC) `REJECT` for X/Twitter media domains in Clash Mi so cellular 5G falls back cleanly to HTTP/2 without impacting domestic QUIC.
 
 ## Policy Group Selection Rationale & Field Notes
