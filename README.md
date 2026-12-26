@@ -31,12 +31,12 @@ Personal proxy override configurations for **OpenClash (GL-MT6000 router)** and 
 
 | Group | Default | Why |
 |---|---|---|
-|  |  (fallback ) | Mobile Remote Control relies on WebRTC (, , ), which breaks when UDP packets rotate across multi-IP SNAT pools. All 5 TW residential entries share a single fixed native residential IP (, ~155ms UDP STUN, Google-supported), so  can fail over relays without changing egress IP. Datacenter JP/HK/TW nodes rotate UDP exit IPs per flow, forcing slow TCP TURN fallback. |
-|  &  |  | Unlocks US-first/US-only features (Gemini Agent, Deep Research, Search AI Mode, Google Labs: Flow/Whisk/Veo/Opal/Jules). Datacenter US nodes () are verified clean  by Google, whereas the US residential pool was mis-geolocated to CN. |
-|  | Fast local regional group | Placed ahead of  so 4K streaming uses fast nearby nodes while keeping Google ad-blocking and / . |
-|  /  /  |  | Single fixed native HK residential IP to avoid datacenter multi-IP risk controls. |
-|  /  |  /  | Regional compliance and risk-control separation. |
+| `🚀 Antigravity` | `🇹🇼 台湾家宽` (fallback `🎞️ 1.0x 🇯🇵 JP - o3`) | Mobile Remote Control relies on WebRTC (`rt.turns.goog`, `stun.l.google.com`, `74.125.247.0/24`), which breaks when UDP packets rotate across multi-IP SNAT pools. All 5 TW residential entries share a single fixed native residential IP (`1.0x`, ~155ms UDP STUN, Google-supported), so `url-test` can fail over relays without changing egress IP. Datacenter JP/HK/TW nodes rotate UDP exit IPs per flow, forcing slow TCP TURN fallback. |
+| `✨ Gemini` & `🔍 Google` | `🇺🇸 美国节点` | Unlocks US-first/US-only features (Gemini Agent, Deep Research, Search AI Mode, Google Labs: Flow/Whisk/Veo/Opal/Jules). Datacenter US nodes (`1.0x`) are verified clean `United States` by Google, whereas the US residential pool was mis-geolocated to CN. |
+| `📺 YouTube` | Fast local regional group | Placed ahead of `🔍 Google` so 4K streaming uses fast nearby nodes while keeping Google ad-blocking and `dl.google.com`/`mtalk.google.com` `DIRECT`. |
+| `🏦 汇丰香港` / `🏦 香港银行` / `📈 香港券商` | `🇭🇰 香港家宽` | Single fixed native HK residential IP to avoid datacenter multi-IP risk controls. |
+| `🪙 OKX` / `🎯 Polymarket US` | `🇺🇸 美国节点` / `🇺🇸 美国家宽` | Regional compliance and risk-control separation. |
 
 ### Operational Notes
-- **Switch-node clean flush**: After changing  live on a router, flush existing , , , and  connections together to avoid signaling/TURN split-brain.
+- **Switch-node clean flush**: After changing `🚀 Antigravity` live on a router, flush existing `jetski-webchannel.googleapis.com`, `aicode.googleapis.com`, `rt.turns.goog`, and `74.125.247.0/24` connections together to avoid signaling/TURN split-brain.
 - **Keep Tailscale out of brittle proxy overrides**: Avoid forcing Tailscale STUN/DERP through airport proxy groups (multi-IP UDP relays flatten global DERP RTTs and break nearest-DERP selection).
