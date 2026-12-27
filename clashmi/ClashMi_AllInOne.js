@@ -445,56 +445,49 @@ function main(config, profileName) {
     exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`),
   });
 
-  const gcpSort = (a, b) => (/hy2|hysteria/i.test(a) ? 0 : 1) - (/hy2|hysteria/i.test(b) ? 0 : 1);
-  const gcpJpNodes = allProxyNames.filter((n) => GCP_JP_RE.test(n)).sort(gcpSort);
-  const gcpUsNodes = allProxyNames.filter((n) => GCP_US_RE.test(n)).sort(gcpSort);
+  const gcpGroups = [
+    {
+      name: "☁️ GCP 东京",
+      type: "url-test",
+      "include-all": true,
+      filter: "(GCP|☁️).*(东京|日本|\\bJP\\b)",
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      tolerance: 100,
+      lazy: true,
+      "empty-fallback": "REJECT",
+    },
+    {
+      name: "☁️ GCP 美国",
+      type: "url-test",
+      "include-all": true,
+      filter: "(GCP|☁️).*(美国|洛杉矶|美西|\\bUS\\b)",
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      tolerance: 100,
+      lazy: true,
+      "empty-fallback": "REJECT",
+    },
+    {
+      name: "🚀 Antigravity 自动",
+      type: "fallback",
+      proxies: ["☁️ GCP 东京", "🇹🇼 台湾家宽"],
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      lazy: true,
+    },
+    {
+      name: "🇺🇸 美区精选",
+      type: "fallback",
+      proxies: ["☁️ GCP 美国", "🇺🇸 美国节点"],
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      lazy: true,
+    },
+  ];
 
-  const gcpGroups = [];
-  if (gcpJpNodes.length > 0) {
-    gcpGroups.push(
-      {
-        name: "☁️ GCP 东京",
-        type: "url-test",
-        proxies: gcpJpNodes,
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-        tolerance: 100,
-        lazy: true,
-      },
-      {
-        name: "🚀 Antigravity 自动",
-        type: "fallback",
-        proxies: ["☁️ GCP 东京", "🇹🇼 台湾家宽"],
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-        lazy: true,
-      }
-    );
-  }
-  if (gcpUsNodes.length > 0) {
-    gcpGroups.push(
-      {
-        name: "☁️ GCP 美国",
-        type: "url-test",
-        proxies: gcpUsNodes,
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-        tolerance: 100,
-        lazy: true,
-      },
-      {
-        name: "🇺🇸 美区精选",
-        type: "fallback",
-        proxies: ["☁️ GCP 美国", "🇺🇸 美国节点"],
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-        lazy: true,
-      }
-    );
-  }
-
-  const agPrefix = gcpJpNodes.length > 0 ? ["🚀 Antigravity 自动", "☁️ GCP 东京"] : [];
-  const usPrefix = gcpUsNodes.length > 0 ? ["🇺🇸 美区精选", "☁️ GCP 美国"] : [];
+  const agPrefix = ["🚀 Antigravity 自动", "☁️ GCP 东京"];
+  const usPrefix = ["🇺🇸 美区精选", "☁️ GCP 美国"];
 
   const customPolicies = [
     // Antigravity prefers dedicated ☁️ GCP 东京 (when present, via 🚀 Antigravity 自动 fallback) and seamlessly falls back to 🇹🇼 台湾家宽:
