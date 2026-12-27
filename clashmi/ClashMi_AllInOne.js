@@ -5,7 +5,8 @@
 // Highlights:
 // - All 8 regional url-test groups use dynamic regex matching (immune to future airport node renames) with preferred o3/0 nodes prioritized first.
 // - All 4 datacenter regional groups (🇭🇰 香港节点, 🇹🇼 台湾节点, 🇯🇵 日本节点, 🇺🇸 美国节点) strictly exclude 🏠 [家宽] (kept separate in the 4 家宽 groups) so datacenter and residential IPs never mix.
-// - All 8 regional groups and ♻️ 自动选择 also exclude non-digit-ending lines (e.g. - OC, direct-relay suffixes) via [^0-9]$ so slow/legacy suffix nodes are filtered out automatically.
+// - All 8 regional groups and ♻️ 自动选择 also exclude non-digit-ending lines (e.g. - OC) via [^0-9]$ AND exclude private GCP nodes (GCP|☁️) so bulk traffic never hits cloud egress billing.
+// - Optional private GCP nodes (☁️ GCP 东京 / ☁️ GCP 美国, injected locally, never committed here) are auto-detected and prioritized via fallback groups (🚀 Antigravity 自动 -> ☁️ GCP 东京 -> 🇹🇼 台湾家宽; 🇺🇸 美区精选 -> ☁️ GCP 美国 -> 🇺🇸 美国节点). Users without GCP nodes seamlessly default to 🇹🇼 台湾家宽 / 🇺🇸 美国节点.
 // - HK banks & brokers (🏦 汇丰香港 / 🏦 香港银行 / 📈 香港券商) default to 🇭🇰 香港家宽 (single fixed native HK residential IP) to avoid multi-IP datacenter risk controls.
 // - Dedicated 🚀 Antigravity group defaults to 🇹🇼 台湾家宽 (all 5 entries share one single fixed Chunghwa Telecom residential IP, 1.0x rate, ~155ms UDP STUN, TW natively supported by Google).
 //   Reason: Xeno's 🎞️ JP/HK/TW datacenter nodes all rotate exit IPs across multi-IP SNAT pools per UDP flow, breaking Antigravity mobile remote WebRTC STUN/TURN (rt.turns.goog).
@@ -50,8 +51,10 @@ const AI_ORIGINAL_GROUPS = new Set([
   "🤖 Claude.Ai",
 ]);
 
-const EXCLUDE_RE = /(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|[^0-9]$)/;
+const EXCLUDE_RE = /(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|GCP|☁️|[^0-9]$)/;
 const HOME_RE = /(家宽|🏠)/;
+const GCP_JP_RE = /(GCP|☁️).*(东京|日本|\bJP\b)/i;
+const GCP_US_RE = /(GCP|☁️).*(美国|洛杉矶|美西|\bUS\b)/i;
 
 const REGION_FILTERS = {
   "🇭🇰 香港节点": { include: /(🇭🇰|香港|\bHK\b)/, exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`) },
@@ -80,6 +83,10 @@ const CUSTOM_POLICY_NAMES = new Set([
 const SPECIAL_REBUILT_NAMES = new Set([
   ...Object.keys(REGION_FILTERS),
   ...CUSTOM_POLICY_NAMES,
+  "☁️ GCP 东京",
+  "☁️ GCP 美国",
+  "🚀 Antigravity 自动",
+  "🇺🇸 美区精选",
   "♻️ 自动选择",
   "🎯 直接连接",
   "🛑 阻挡连接",
@@ -438,13 +445,64 @@ function main(config, profileName) {
     exclude: new RegExp(`${EXCLUDE_RE.source}|${HOME_RE.source}`),
   });
 
+  const gcpSort = (a, b) => (/hy2|hysteria/i.test(a) ? 0 : 1) - (/hy2|hysteria/i.test(b) ? 0 : 1);
+  const gcpJpNodes = allProxyNames.filter((n) => GCP_JP_RE.test(n)).sort(gcpSort);
+  const gcpUsNodes = allProxyNames.filter((n) => GCP_US_RE.test(n)).sort(gcpSort);
+
+  const gcpGroups = [];
+  if (gcpJpNodes.length > 0) {
+    gcpGroups.push(
+      {
+        name: "☁️ GCP 东京",
+        type: "url-test",
+        proxies: gcpJpNodes,
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+        tolerance: 100,
+        lazy: true,
+      },
+      {
+        name: "🚀 Antigravity 自动",
+        type: "fallback",
+        proxies: ["☁️ GCP 东京", "🇹🇼 台湾家宽"],
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+        lazy: true,
+      }
+    );
+  }
+  if (gcpUsNodes.length > 0) {
+    gcpGroups.push(
+      {
+        name: "☁️ GCP 美国",
+        type: "url-test",
+        proxies: gcpUsNodes,
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+        tolerance: 100,
+        lazy: true,
+      },
+      {
+        name: "🇺🇸 美区精选",
+        type: "fallback",
+        proxies: ["☁️ GCP 美国", "🇺🇸 美国节点"],
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+        lazy: true,
+      }
+    );
+  }
+
+  const agPrefix = gcpJpNodes.length > 0 ? ["🚀 Antigravity 自动", "☁️ GCP 东京"] : [];
+  const usPrefix = gcpUsNodes.length > 0 ? ["🇺🇸 美区精选", "☁️ GCP 美国"] : [];
+
   const customPolicies = [
-    // Antigravity defaults to 🇹🇼 台湾家宽 (1.0x, all 5 entries exit via one single fixed native TW residential IP):
-    // Xeno's 🎞️ JP/HK/TW datacenter nodes rotate exit IPs per UDP flow (multi-IP SNAT), breaking WebRTC STUN/TURN (rt.turns.goog) on mobile remote history sync.
+    // Antigravity prefers dedicated ☁️ GCP 东京 (when present, via 🚀 Antigravity 自动 fallback) and seamlessly falls back to 🇹🇼 台湾家宽:
     {
       name: "🚀 Antigravity",
       type: "select",
       proxies: uniq([
+        ...agPrefix,
         "🇹🇼 台湾家宽",
         ...jpDirectNodes,
         ...hkDirectNodes,
@@ -462,7 +520,8 @@ function main(config, profileName) {
     {
       name: "✨ Gemini",
       type: "select",
-      proxies: [
+      proxies: uniq([
+        ...usPrefix,
         "🇺🇸 美国节点",
         "🇯🇵 日本节点",
         "🇺🇸 美国家宽",
@@ -473,12 +532,13 @@ function main(config, profileName) {
         "🔰 节点选择",
         "DIRECT",
         "REJECT",
-      ],
+      ]),
     },
     {
       name: "🔍 Google",
       type: "select",
-      proxies: [
+      proxies: uniq([
+        ...usPrefix,
         "🇺🇸 美国节点",
         "🇯🇵 日本节点",
         "🇺🇸 美国家宽",
@@ -490,7 +550,7 @@ function main(config, profileName) {
         "🔰 节点选择",
         "DIRECT",
         "REJECT",
-      ],
+      ]),
     },
     {
       name: "📺 YouTube",
@@ -500,7 +560,8 @@ function main(config, profileName) {
     {
       name: "🪙 OKX",
       type: "select",
-      proxies: [
+      proxies: uniq([
+        ...usPrefix,
         "🇺🇸 美国节点",
         "🇺🇸 美国家宽",
         "🇹🇼 台湾家宽",
@@ -512,12 +573,12 @@ function main(config, profileName) {
         "🔰 节点选择",
         "DIRECT",
         "REJECT",
-      ],
+      ]),
     },
     {
       name: "🎯 Polymarket US",
       type: "select",
-      proxies: ["🇺🇸 美国节点", "🇺🇸 美国家宽", "REJECT"],
+      proxies: uniq([...usPrefix, "🇺🇸 美国节点", "🇺🇸 美国家宽", "REJECT"]),
     },
     {
       name: "📈 香港券商",
@@ -553,7 +614,7 @@ function main(config, profileName) {
     name: "♻️ 自动选择",
     type: "url-test",
     "include-all": true,
-    "exclude-filter": "(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|家宽|🏠|[^0-9]$)",
+    "exclude-filter": "(剩余流量|距离下次|套餐到期|Telegram|公告|官网|更新订阅|无法更新|重新前往|其他不能用|星链|直连|家宽|🏠|GCP|☁️|[^0-9]$)",
     url: "https://www.gstatic.com/generate_204",
     interval: 1800,
     tolerance: 150,
@@ -574,6 +635,7 @@ function main(config, profileName) {
 
   config["proxy-groups"] = [
     ...regionGroups,
+    ...gcpGroups,
     ...customPolicies,
     ...patchedOriginalGroups,
     autoGroup,
