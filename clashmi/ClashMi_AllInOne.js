@@ -446,14 +446,14 @@ function main(config, profileName) {
   });
 
   const gcpGroups = [
+    // GCP Tokyo uses fallback (prefers HY2 listed first over Reality to avoid TCP-over-TCP WebRTC stalls during peak-hour packet loss):
     {
       name: "☁️ GCP 东京",
-      type: "url-test",
+      type: "fallback",
       "include-all": true,
       filter: "(GCP|☁️).*(东京|日本|\\bJP\\b)",
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
-      tolerance: 100,
       lazy: true,
       "empty-fallback": "REJECT",
     },
